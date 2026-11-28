@@ -19,6 +19,8 @@
 #include <resona/math.h>
 #include <resona/platform.h>
 #include <resona/rgb.h>
+#include <resona/startup_helpers.h>
+#include "itg_splash.h"
 
 namespace {
 
@@ -692,6 +694,10 @@ static int app_init(void *state, const resona_platform *p)
     AppState *st = static_cast<AppState *>(state);
     memset(st, 0, sizeof(*st));
     st->p = p;
+    const int splash = resona_startup_splash_apply(p, kItgSplash, sizeof kItgSplash);
+    if (splash < 0 && splash != RESONA_ERR_UNSUPPORTED && p && p->log) {
+        p->log("ITG Splash: boot animation could not be saved");
+    }
 
     load_store(st);
     st->rf_preset_idx = match_rf_preset(st->store.rise, st->store.fall);
@@ -834,7 +840,7 @@ const resona_app kApp = {
     sizeof(resona_app),
     "org.itg.whammy-box",
     "ITG Whammy",
-    "0.5.0",
+    "0.5.1",
     sizeof(AppState),
     16384u,
     app_init,

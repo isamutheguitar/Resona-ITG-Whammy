@@ -60,4 +60,5 @@ Turning the lower encoder steps through 8 paired `RISE / FALL` quick presets:
 
 ## Changes
 
+- 0.5.1: Added custom ITG hardware boot splash logo (`itg_splash.h`).
 - 0.5.0: Pre-release with `RISE`/`FALL` timing options (`200 / 400 / 1000 / 1600 ms`), `MIDI CC` in the lower-right slot, and `TOGGLE` / `MOMENT` / `AUTO` switch modes for `SW`.

@@ -13,7 +13,7 @@ Features full-rate 2-phase YIN pitch detection with attack-transient stabilizati
 ```text
 Resona-ITG-Whammy/
 ├── dsp/       # Sound Module (org.itg.whammy-dsp v0.5.0)
-├── box/       # Companion Box App (org.itg.whammy-box v0.5.0)
+├── box/       # Companion Box App (org.itg.whammy-box v0.5.1)
 └── LICENSE    # GNU General Public License v3.0
 ```
 
