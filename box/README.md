@@ -24,9 +24,9 @@ On Resona Box, **upper** refers to Encoder 1 (`SELECTOR`) and **lower** refers t
 
 | Mode | Turn upper | Press upper | Hold upper | Turn lower | Press lower | Hold lower |
 | --- | --- | --- | --- | --- | --- | --- |
-| **PLAY** | Move focus (`MODE`, `MIX`, `SW`, `RISE`, `FALL`, `MIDI CC`) | Enter **EDIT** mode for focused item | Open **ITG WHAMMY SETTINGS** menu | Cycle 8 `RISE / FALL` quick presets (auto-saved) | Trigger virtual pedal per `SW` mode (`AUTO` / `TOGGLE` / `MOMENT`) | In `MOMENT`, keep pedal up while held and return on release* |
-| **EDIT** | Adjust focused value (`MODE`, `MIX`, `SW`, `RISE`, `FALL`, `MIDI CC`) | Save settings and return to **PLAY** | Open **ITG WHAMMY SETTINGS** menu | Cycle 8 `RISE / FALL` quick presets (auto-saved) | Trigger virtual pedal per `SW` mode | Same as **PLAY** |
-| **MENU** | Select menu row (`SAVE`, `RESET`, `BACK`) | Execute selected menu action | Return to **PLAY** | Cycle 8 `RISE / FALL` quick presets (auto-saved) | Trigger virtual pedal per `SW` mode | Same as **PLAY** |
+| **PLAY** | Move focus (`MODE`, `TOE`, `HEEL`, `MIX`, `SW`, `MIDI CC`) | Enter **EDIT** mode for focused item | Open **ITG WHAMMY SETTINGS** menu | Cycle 8 `TOE / HEEL` quick presets (auto-saved) | Trigger virtual pedal per `SW` mode (`AUTO` / `TOGGLE` / `MOMENT`) | In `MOMENT`, keep pedal up while held and return on release* |
+| **EDIT** | Adjust focused value (`MODE`, `TOE`, `HEEL`, `MIX`, `SW`, `MIDI CC`) | Save settings and return to **PLAY** | Open **ITG WHAMMY SETTINGS** menu | Cycle 8 `TOE / HEEL` quick presets (auto-saved) | Trigger virtual pedal per `SW` mode | Same as **PLAY** |
+| **MENU** | Select menu row (`SAVE`, `RESET`, `BACK`) | Execute selected menu action | Return to **PLAY** | Cycle 8 `TOE / HEEL` quick presets (auto-saved) | Trigger virtual pedal per `SW` mode | Same as **PLAY** |
 
 *\*`MOMENT` requires hardware key-release (`EV_KEY`) support in the Resona Box firmware. If key-release events are not delivered by the firmware, the footer shows `NO EV_KEY: AUTO FALLBACK` and performs a one-shot `AUTO` sweep instead.*
 
@@ -34,8 +34,8 @@ On Resona Box, **upper** refers to Encoder 1 (`SELECTOR`) and **lower** refers t
 
 | Mode | Behavior |
 | --- | --- |
-| **AUTO** *(default)* | Pressing lower sweeps the pedal to 100% over `RISE`, holds at peak for 150 ms, then automatically sweeps back to 0% over `FALL`. |
-| **TOGGLE** | Each press alternates between latching ON (sweeping to 100% over `RISE`) and OFF (sweeping back to 0% over `FALL`). |
+| **AUTO** *(default)* | Pressing lower sweeps the pedal to 100% over `TOE`, holds at peak for 150 ms, then automatically sweeps back to 0% over `HEEL`. |
+| **TOGGLE** | Each press alternates between latching ON (sweeping to 100% over `TOE`) and OFF (sweeping back to 0% over `HEEL`). |
 | **MOMENT** | Sweeps up while lower is held down and returns to 0% when released. |
 
 ## Parameters & quick presets
@@ -43,22 +43,23 @@ On Resona Box, **upper** refers to Encoder 1 (`SELECTOR`) and **lower** refers t
 | Parameter | Values | Default |
 | --- | --- | --- |
 | **MODE** | `UP +1 OCT` (+12 st), `UP +2 OCT` (+24 st), `DN -1 OCT` (-12 st), `DN -2 OCT` (-24 st) | `UP +1 OCT` |
+| **TOE** | `FAST 200` (200 ms), `MID 400` (400 ms), `SLOW 1.0` (1000 ms), `VSLW 1.6` (1600 ms) | `FAST 200` |
+| **HEEL** | `INSTANT` (10 ms), `FAST 200` (200 ms), `MID 400` (400 ms), `SLOW 1.0` (1000 ms), `VSLW 1.6` (1600 ms) | `INSTANT` |
 | **MIX** | `0%` – `100%` (2% steps) | `100%` |
 | **SW** | `TOGGLE`, `MOMENT`, `AUTO` | `AUTO` |
-| **RISE** | `FAST 200` (200 ms), `MID 400` (400 ms), `SLOW 1.0` (1000 ms), `VSLW 1.6` (1600 ms) | `FAST 200` |
-| **FALL** | `INSTANT` (10 ms), `FAST 200` (200 ms), `MID 400` (400 ms), `SLOW 1.0` (1000 ms), `VSLW 1.6` (1600 ms) | `INSTANT` |
 | **MIDI CC** | `CC #0` – `CC #127` (direct continuous pedal override `0..127`; active at `>= 3`) | `CC #68` |
 
-Turning the lower encoder steps through 8 paired `RISE / FALL` quick presets:
+Turning the lower encoder steps through 8 paired `TOE / HEEL` quick presets:
 `FAST / INST`, `FAST / FAST`, `MID / INST`, `MID / MID`, `SLOW / INST`, `SLOW / SLOW`, `VSLW / INST`, `VSLW / VSLW`.
 
 ## MIDI control
 
 - Sending the configured **MIDI CC** (`CC #68` by default, value `0–127`) immediately overrides the virtual pedal for real-time expression pedal control.
-- The effect activates at MIDI value `3` (`>= 2.5`, marked by the red threshold line in the pedal bar) and bypasses below `3`.
+- Values `0–2` keep the CC number and trapezoid pedal meter in dimmed gray (bypassed); at `3` and above (`>= 3`), both turn bright white and engage the pitch shifter.
 - Pressing the lower encoder returns control to the virtual pedal.
 
 ## Changes
 
+- 0.5.2: Redesigned UI with large trapezoid pedal meter, digital CC value readout (`0–2` dimmed gray / `>= 3` white), centered mode header, and compact 2x3 settings grid (`MODE`, `TOE`, `HEEL`, `MIX`, `SW`, `MIDI CC`).
 - 0.5.1: Added custom ITG hardware boot splash logo (`itg_splash.h`).
-- 0.5.0: Pre-release with `RISE`/`FALL` timing options (`200 / 400 / 1000 / 1600 ms`), `MIDI CC` in the lower-right slot, and `TOGGLE` / `MOMENT` / `AUTO` switch modes for `SW`.
+- 0.5.0: Pre-release with `TOE`/`HEEL` timing options (`200 / 400 / 1000 / 1600 ms`), `MIDI CC` in the lower-right slot, and `TOGGLE` / `MOMENT` / `AUTO` switch modes for `SW`.

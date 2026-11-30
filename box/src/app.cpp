@@ -1,18 +1,3 @@
-﻿// Copyright (C) 2026 Isamu Sam (isamutheguitar)
-// SPDX-License-Identifier: GPL-3.0-or-later
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
 // app.cpp: Dedicated Box App for Whammy pitch bend pedal (org.itg.whammy-box).
 #include <resona/effects.hpp>
 #include <resona/libc.h>
@@ -77,10 +62,10 @@ enum AutoPhase : uint8_t {
 
 enum FocusItem : uint8_t {
     FOCUS_MODE = 0,
-    FOCUS_MIX = 1,
-    FOCUS_SW_MODE = 2,
-    FOCUS_RISE = 3,
-    FOCUS_FALL = 4,
+    FOCUS_RISE = 1,
+    FOCUS_FALL = 2,
+    FOCUS_MIX = 3,
+    FOCUS_SW_MODE = 4,
     FOCUS_MIDI_CC = 5,
     FOCUS_COUNT = 6,
 };
@@ -115,6 +100,10 @@ static const char *const kSwModeNames[SW_MODE_COUNT] = {
 
 static const char *const kModeNames[MODE_COUNT] = {
     "UP +1 OCT", "UP +2 OCT", "DN -1 OCT", "DN -2 OCT"
+};
+
+static const char *const kModeShortNames[MODE_COUNT] = {
+    "UP +1", "UP +2", "DN -1", "DN -2"
 };
 
 static const float kModeMaxSemi[MODE_COUNT] = {
@@ -166,8 +155,10 @@ static constexpr uint16_t COL_CYAN   = RESONA_RGB(0, 220, 255);
 static constexpr uint16_t COL_AMBER  = RESONA_RGB(255, 160, 20);
 static constexpr uint16_t COL_RED    = RESONA_RGB(240, 55, 65);
 static constexpr uint16_t COL_GREEN  = RESONA_RGB(50, 220, 110);
-static constexpr uint16_t COL_WHITE  = RESONA_RGB(245, 248, 255);
-static constexpr uint16_t COL_MUTED  = RESONA_RGB(130, 142, 165);
+static constexpr uint16_t COL_WHITE    = RESONA_RGB(245, 248, 255);
+static constexpr uint16_t COL_MUTED    = RESONA_RGB(130, 142, 165);
+static constexpr uint16_t COL_DIM_GRAY = RESONA_RGB(95, 102, 116);
+static constexpr uint16_t COL_TRACK    = RESONA_RGB(30, 36, 48);
 
 struct AppState {
     const resona_platform *p;
@@ -543,128 +534,131 @@ static void draw_param_box(const resona_ui *ui, int32_t x, int32_t y, int32_t w,
                            const char *label, const char *val, bool selected, bool editing, uint16_t val_col)
 {
     ui->rect(ui->ctx, x, y, w, h, selected ? COL_DARK : COL_PANEL);
-    draw_rect_outline(ui, x, y, w, h, selected ? (editing ? COL_EDIT : COL_FOCUS) : COL_BORDER);
-    ui->text(ui->ctx, x + 5, y + 5, 1, COL_MUTED, label);
-    ui->text(ui->ctx, x + 58, y + 5, 1, selected ? (editing ? COL_EDIT : COL_WHITE) : val_col, val);
+    const uint16_t border_col = selected ? (editing ? COL_EDIT : COL_FOCUS) : COL_BORDER;
+    draw_rect_outline(ui, x, y, w, h, border_col);
+    if (selected) {
+        draw_rect_outline(ui, x + 1, y + 1, w - 2, h - 2, border_col);
+    }
+    ui->text(ui->ctx, x + 4, y + 5, 1, COL_MUTED, label);
+    int32_t vlen = 0;
+    while (val && val[vlen] != '\0') ++vlen;
+    int32_t vx = x + w - 4 - vlen * 6;
+    if (vx < x + 30) vx = x + 30;
+    ui->text(ui->ctx, vx, y + 5, 1, selected ? (editing ? COL_EDIT : COL_WHITE) : val_col, val);
 }
 
 static void draw_main_screen(AppState *st, const resona_ui *ui)
 {
     char buf[48];
     const float pedal = current_pedal_value(st);
-    const bool active = (pedal >= 2.5f);
+    const int cc_int = clampi((int)(pedal + 0.5f), 0, 127);
+    const bool active = (cc_int >= 3);
     const float norm = active ? clampf((pedal - 3.0f) / 124.0f, 0.0f, 1.0f) : 0.0f;
     const uint32_t pct = (uint32_t)(norm * 100.0f + 0.5f);
     const float semi = kModeMaxSemi[st->store.mode] * norm;
+    const uint16_t meter_col = active ? COL_WHITE : COL_DIM_GRAY;
 
-    // 1. Header bar (Y: 0..24)
-    ui->rect(ui->ctx, 0, 0, 320, 24, COL_HEADER);
-    ui->rect(ui->ctx, 0, 24, 320, 1, COL_BORDER);
-    ui->text(ui->ctx, 8, 5, 2, COL_WHITE, "ITG WHAMMY");
+    // 1. Header bar (Y: 0..22)
+    ui->rect(ui->ctx, 0, 0, 320, 22, COL_HEADER);
+    ui->rect(ui->ctx, 0, 22, 320, 1, COL_BORDER);
+    ui->text(ui->ctx, 8, 4, 2, COL_WHITE, "ITG WHAMMY");
 
     // Status badge
-    ui->rect(ui->ctx, 140, 4, 58, 16, active ? COL_CYAN : COL_DARK);
-    draw_rect_outline(ui, 140, 4, 58, 16, active ? COL_WHITE : COL_BORDER);
-    ui->text(ui->ctx, 149, 8, 1, active ? COL_BG : COL_MUTED, active ? "ACTIVE" : "BYPASS");
+    ui->rect(ui->ctx, 138, 3, 56, 16, active ? COL_WHITE : COL_DARK);
+    draw_rect_outline(ui, 138, 3, 56, 16, active ? COL_WHITE : COL_BORDER);
+    ui->text(ui->ctx, 148, 7, 1, active ? COL_BG : COL_DIM_GRAY, active ? "ACTIVE" : "BYPASS");
 
     // IN / OUT meters
     uint8_t in_m = 0u, out_m = 0u, cpu_m = 0u;
     if (st->p->meters) {
         st->p->meters(&in_m, &out_m, &cpu_m);
     }
-    draw_meter(ui, 248, 3, "IN", in_m);
-    draw_meter(ui, 248, 13, "OUT", out_m);
+    draw_meter(ui, 248, 2, "IN", in_m);
+    draw_meter(ui, 248, 12, "OUT", out_m);
 
-    // 2. Center Real-time Pedal Progress Bar (Y: 28..84)
-    ui->rect(ui->ctx, 8, 28, 304, 56, COL_PANEL);
-    draw_rect_outline(ui, 8, 28, 304, 56, COL_BORDER);
+    // 2. Large Trapezoid Pedal Meter Box (X: 6..314, Y: 25..112)
+    ui->rect(ui->ctx, 6, 25, 308, 87, COL_BG);
+    draw_rect_outline(ui, 6, 25, 308, 87, active ? COL_WHITE : COL_BORDER);
 
-    // Mode + semitone readout + %
-    ui->text(ui->ctx, 16, 33, 2, active ? COL_CYAN : COL_WHITE, kModeNames[st->store.mode]);
+    // Left: Big Digital CC Value (0..2: dim gray, >=3: white)
+    st->p->format(buf, sizeof(buf), "%3u", (unsigned)cc_int);
+    ui->text(ui->ctx, 14, 31, 4, meter_col, buf);
 
+    // Top Center: Centered Mode label (UP +1 / UP +2 / DN -1 / DN -2)
+    const char *mshort = kModeShortNames[st->store.mode];
+    int32_t mlen = 0;
+    while (mshort[mlen] != '\0') ++mlen;
+    const int32_t mx = 160 - (mlen * 18) / 2;
+    ui->text(ui->ctx, mx, 30, 3, active ? COL_WHITE : COL_MUTED, mshort);
+
+    // Top Right: Semitone shift + %
     const int semi_tenths = (int)(semi * 10.0f + (semi >= 0.0f ? 0.5f : -0.5f));
     const int semi_abs = semi_tenths < 0 ? -semi_tenths : semi_tenths;
     const char *semi_sign = (semi_tenths > 0) ? "+" : (semi_tenths < 0 ? "-" : " ");
-    st->p->format(buf, sizeof(buf), "%s%d.%dst  %3u%%", semi_sign, semi_abs / 10, semi_abs % 10, (unsigned)pct);
-    ui->text(ui->ctx, 208, 37, 1, active ? COL_AMBER : COL_MUTED, buf);
+    st->p->format(buf, sizeof(buf), "%s%d.%dST %3u%%", semi_sign, semi_abs / 10, semi_abs % 10, (unsigned)pct);
+    ui->text(ui->ctx, 224, 37, 1, active ? COL_WHITE : COL_MUTED, buf);
 
-    // Progress bar track
-    const int32_t bar_x = 16;
-    const int32_t bar_y = 54;
-    const int32_t bar_w = 288;
-    const int32_t bar_h = 22;
-    ui->rect(ui->ctx, bar_x, bar_y, bar_w, bar_h, COL_DARK);
-    draw_rect_outline(ui, bar_x, bar_y, bar_w, bar_h, active ? COL_CYAN : COL_BORDER);
+    // Trapezoid climbing vertical-bar meter (42 bars, bottom aligned at Y=107)
+    static constexpr int32_t kNumBars = 42;
+    static constexpr int32_t kRampBars = 26;
+    static constexpr int32_t kBarX0 = 14;
+    static constexpr int32_t kBarW = 5;
+    static constexpr int32_t kBarStep = 7;
+    static constexpr int32_t kBarBot = 108;
+    const int32_t fill_bars = (cc_int <= 0) ? 0 : clampi((cc_int * kNumBars + 63) / 127, 1, kNumBars);
 
-    const int32_t fill_w = (int32_t)((pedal / 127.0f) * (float)(bar_w - 4) + 0.5f);
-    if (fill_w > 0) {
-        const uint16_t fill_col = active ? COL_CYAN : COL_MUTED;
-        ui->rect(ui->ctx, bar_x + 2, bar_y + 2, fill_w, bar_h - 4, fill_col);
+    for (int32_t i = 0; i < kNumBars; ++i) {
+        const int32_t h = (i < kRampBars) ? (10 + (42 * i) / (kRampBars - 1)) : 52;
+        const int32_t bx = kBarX0 + i * kBarStep;
+        const int32_t by = kBarBot - h;
+        const uint16_t bcol = (i < fill_bars) ? meter_col : COL_TRACK;
+        ui->rect(ui->ctx, bx, by, kBarW, h, bcol);
     }
 
-    // Auto-engage threshold marker (CC = 3)
-    const int32_t thr_x = bar_x + 2 + (int32_t)((3.0f / 127.0f) * (float)(bar_w - 4));
-    ui->rect(ui->ctx, thr_x, bar_y + 1, 1, bar_h - 2, COL_RED);
-
-    // Source label inside bar right
-    const char *src_lbl = "IDLE";
-    if (st->midi_override) {
-        src_lbl = "MIDI";
-    } else if (st->store.sw_mode == SW_AUTO) {
-        src_lbl = (st->enc2_held || pedal > 0.5f) ? "AUTO" : "IDLE";
-    } else if (st->enc2_held) {
-        src_lbl = (st->store.sw_mode == SW_TOGGLE) ? "LATCH" : "HOLD";
-    }
-    ui->text(ui->ctx, bar_x + bar_w - 44, bar_y + 7, 1, COL_WHITE, src_lbl);
-
-    // 3. Lower Parameter Grid (Y: 88..148)
-    // Left column (X: 8..157)
-    draw_param_box(ui, 8, 88, 149, 18, "MODE", kModeNames[st->store.mode],
-                   st->focus == FOCUS_MODE, st->editing, COL_CYAN);
-
-    st->p->format(buf, sizeof(buf), "%u%%", (unsigned)st->store.mix);
-    draw_param_box(ui, 8, 109, 149, 18, "MIX", buf,
-                   st->focus == FOCUS_MIX, st->editing, COL_WHITE);
-
-    draw_param_box(ui, 8, 130, 149, 18, "SW", kSwModeNames[st->store.sw_mode],
-                   st->focus == FOCUS_SW_MODE, st->editing, COL_GREEN);
-
-    // Right column (X: 163..312)
-    draw_param_box(ui, 163, 88, 149, 18, "RISE", kRiseNames[st->store.rise],
+    // 3. Lower 2x3 Parameter Grid (Y: 115..153, 100x18 each)
+    // Row 0 (Y: 115): MODE | TOE | HEEL
+    draw_param_box(ui, 6, 115, 100, 18, "MODE", kModeNames[st->store.mode],
+                   st->focus == FOCUS_MODE, st->editing, COL_WHITE);
+    draw_param_box(ui, 110, 115, 100, 18, "TOE", kRiseNames[st->store.rise],
                    st->focus == FOCUS_RISE, st->editing, COL_WHITE);
-
-    draw_param_box(ui, 163, 109, 149, 18, "FALL", kFallNames[st->store.fall],
+    draw_param_box(ui, 214, 115, 100, 18, "HEEL", kFallNames[st->store.fall],
                    st->focus == FOCUS_FALL, st->editing, COL_WHITE);
 
+    // Row 1 (Y: 135): MIX | SW | MIDI CC
+    st->p->format(buf, sizeof(buf), "%u%%", (unsigned)st->store.mix);
+    draw_param_box(ui, 6, 135, 100, 18, "MIX", buf,
+                   st->focus == FOCUS_MIX, st->editing, COL_WHITE);
+    draw_param_box(ui, 110, 135, 100, 18, "SW", kSwModeNames[st->store.sw_mode],
+                   st->focus == FOCUS_SW_MODE, st->editing, COL_GREEN);
     st->p->format(buf, sizeof(buf), "CC #%u", (unsigned)st->store.midi_cc);
-    draw_param_box(ui, 163, 130, 149, 18, "MIDI CC", buf,
+    draw_param_box(ui, 214, 135, 100, 18, "MIDI CC", buf,
                    st->focus == FOCUS_MIDI_CC, st->editing, COL_AMBER);
 
-    // 4. Footer bar (Y: 152..172)
-    ui->rect(ui->ctx, 0, 152, 320, 20, COL_HEADER);
-    ui->rect(ui->ctx, 0, 152, 320, 1, COL_BORDER);
+    // 4. Footer bar (Y: 156..172)
+    ui->rect(ui->ctx, 0, 156, 320, 16, COL_HEADER);
+    ui->rect(ui->ctx, 0, 156, 320, 1, COL_BORDER);
 
     if (!st->dsp_ready) {
-        ui->rect(ui->ctx, 4, 154, 312, 16, COL_RED);
+        ui->rect(ui->ctx, 4, 157, 312, 14, COL_RED);
         if (st->dsp_error == RESONA_ERR_PACK_AMBIGUOUS) {
-            ui->text(ui->ctx, 56, 158, 1, COL_WHITE, "DUPLICATE DSP! DELETE OLD PACK");
+            ui->text(ui->ctx, 56, 160, 1, COL_WHITE, "DUPLICATE DSP! DELETE OLD PACK");
         } else if (st->dsp_error == RESONA_ERR_PACK_VERSION) {
-            ui->text(ui->ctx, 70, 158, 1, COL_WHITE, "UPDATE ITG WHAMMY DSP TO 0.5.0");
+            ui->text(ui->ctx, 70, 160, 1, COL_WHITE, "UPDATE ITG WHAMMY DSP TO 0.5.0");
         } else if (st->dsp_error == RESONA_ERR_PACK_ID || st->dsp_error == RESONA_ERR_UNSUPPORTED) {
-            ui->text(ui->ctx, 94, 158, 1, COL_WHITE, "INSTALL ITG WHAMMY DSP");
+            ui->text(ui->ctx, 94, 160, 1, COL_WHITE, "INSTALL ITG WHAMMY DSP");
         } else {
             st->p->format(buf, sizeof(buf), "DSP LOAD ERR: %d", st->dsp_error);
-            ui->text(ui->ctx, 88, 158, 1, COL_WHITE, buf);
+            ui->text(ui->ctx, 88, 160, 1, COL_WHITE, buf);
         }
     } else if (st->dsp_fault != 0u) {
-        ui->rect(ui->ctx, 4, 154, 312, 16, COL_RED);
+        ui->rect(ui->ctx, 4, 157, 312, 14, COL_RED);
         st->p->format(buf, sizeof(buf), "DSP FAULT: %u", (unsigned)st->dsp_fault);
-        ui->text(ui->ctx, 100, 158, 1, COL_WHITE, buf);
+        ui->text(ui->ctx, 100, 160, 1, COL_WHITE, buf);
     } else if (st->now_ms < st->toast_until_ms) {
-        ui->text(ui->ctx, 10, 158, 1, COL_GREEN, st->toast);
+        ui->text(ui->ctx, 10, 160, 1, COL_GREEN, st->toast);
     } else {
         st->p->format(buf, sizeof(buf), "ENC2: %s   SEL:EDIT/MENU", kRfPresetLabels[st->rf_preset_idx]);
-        ui->text(ui->ctx, 8, 158, 1, COL_MUTED, buf);
+        ui->text(ui->ctx, 8, 160, 1, COL_MUTED, buf);
     }
 }
 
@@ -840,7 +834,7 @@ const resona_app kApp = {
     sizeof(resona_app),
     "org.itg.whammy-box",
     "ITG Whammy",
-    "0.5.1",
+    "0.5.2",
     sizeof(AppState),
     16384u,
     app_init,

@@ -1,7 +1,7 @@
 {
   "name": "ITG Whammy",
   "id": "org.itg.whammy-box",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "api": 1,
   "description": "Dedicated Box App for Whammy pitch bend pedal",
   "kind": "app",
