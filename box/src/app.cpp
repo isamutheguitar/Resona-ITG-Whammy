@@ -1,3 +1,18 @@
+// Copyright (C) 2026 Isamu Sam (isamutheguitar)
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
 // app.cpp: Dedicated Box App for Whammy pitch bend pedal (org.itg.whammy-box).
 #include <resona/effects.hpp>
 #include <resona/libc.h>
@@ -638,13 +653,13 @@ static void draw_main_screen(AppState *st, const resona_ui *ui)
     ui->rect(ui->ctx, 0, 156, 320, 16, COL_HEADER);
     ui->rect(ui->ctx, 0, 156, 320, 1, COL_BORDER);
 
-    if (!st->dsp_ready) {
+    if (!st->dsp_ready && st->dsp_error != RESONA_ERR_UNSUPPORTED) {
         ui->rect(ui->ctx, 4, 157, 312, 14, COL_RED);
         if (st->dsp_error == RESONA_ERR_PACK_AMBIGUOUS) {
             ui->text(ui->ctx, 56, 160, 1, COL_WHITE, "DUPLICATE DSP! DELETE OLD PACK");
         } else if (st->dsp_error == RESONA_ERR_PACK_VERSION) {
             ui->text(ui->ctx, 70, 160, 1, COL_WHITE, "UPDATE ITG WHAMMY DSP TO 0.5.0");
-        } else if (st->dsp_error == RESONA_ERR_PACK_ID || st->dsp_error == RESONA_ERR_UNSUPPORTED) {
+        } else if (st->dsp_error == RESONA_ERR_PACK_ID) {
             ui->text(ui->ctx, 94, 160, 1, COL_WHITE, "INSTALL ITG WHAMMY DSP");
         } else {
             st->p->format(buf, sizeof(buf), "DSP LOAD ERR: %d", st->dsp_error);

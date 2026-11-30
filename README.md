@@ -1,6 +1,9 @@
 # Resona-ITG-Whammy
 
-![ITG Whammy Box App](box/images/screen.png)
+<p align="left">
+  <img src="box/images/cover.jpg" alt="ITG Whammy Cover" width="220" />
+  <img src="box/images/screen.png" alt="ITG Whammy Box App" width="409" />
+</p>
 
 Low-latency monophonic pitch-bend and dive-bomb **DSP Sound Module** and **Resona Box App** for the **LIVTRA Resona Box**.
 
